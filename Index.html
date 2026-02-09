@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulateur Dés - Attente 1 Min</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1a162d; 
+            color: white;
+            margin: 0;
+        }
+
+        .container {
+            background-color: #251f44;
+            border-radius: 30px;
+            padding: 30px;
+            width: 90%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .dice-area {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+        }
+
+        .dice-circle {
+            width: 110px;
+            height: 110px;
+            background: radial-gradient(circle, #4b3f88 0%, #251f44 100%);
+            border: 3px solid #d4af37;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dice {
+            width: 70px;
+            height: 70px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 8px;
+            box-sizing: border-box;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1), 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        .dot { 
+            width: 12px; height: 12px; background-color: #222; 
+            border-radius: 50%; visibility: hidden; margin: auto;
+        }
+
+        /* Affichage des points */
+        [data-val="1"] .d5 { visibility: visible; }
+        [data-val="2"] .d3, [data-val="2"] .d7 { visibility: visible; }
+        [data-val="3"] .d3, [data-val="3"] .d5, [data-val="3"] .d7 { visibility: visible; }
+        [data-val="4"] .d1, [data-val="4"] .d3, [data-val="4"] .d7, [data-val="4"] .d9 { visibility: visible; }
+        [data-val="5"] .d1, [data-val="5"] .d3, [data-val="5"] .d5, [data-val="5"] .d7, [data-val="5"] .d9 { visibility: visible; }
+        [data-val="6"] .d1, [data-val="6"] .d3, [data-val="6"] .d4, [data-val="6"] .d6, [data-val="6"] .d7, [data-val="6"] .d9 { visibility: visible; }
+
+        .results-grid {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .res-box {
+            flex: 1;
+            padding: 15px 5px;
+            background-color: #312a5a;
+            border: 2px solid #453c7a;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .res-box.active {
+            border-color: #ffcc00;
+            color: #ffcc00;
+            background-color: #3d346d;
+        }
+
+        /* Bouton Lancer */
+        .play-btn {
+            width: 90px;
+            height: 90px;
+            background: linear-gradient(145deg, #44cc66, #28a745);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1em;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+            transition: 0.3s;
+        }
+
+        .play-btn:disabled {
+            background: #3a3a3a;
+            box-shadow: none;
+            cursor: not-allowed;
+            color: #aaa;
+        }
+
+        .play-icon {
+            width: 0; height: 0;
+            border-top: 15px solid transparent;
+            border-bottom: 15px solid transparent;
+            border-left: 22px solid white;
+            margin-left: 6px;
+        }
+
+        .history {
+            border-top: 1px solid #453c7a;
+            padding-top: 15px;
+            text-align: left;
+        }
+
+        .hist-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 0.85em;
+            border-bottom: 1px solid #2d2654;
+        }
+        
+        #timerText { font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="dice-area">
+        <div class="dice-circle"><div class="dice" id="d1" data-val="1">
+            <div class="dot d1"></div><div class="dot d2"></div><div class="dot d3"></div>
+            <div class="dot d4"></div><div class="dot d5"></div><div class="dot d6"></div>
+            <div class="dot d7"></div><div class="dot d8"></div><div class="dot d9"></div>
+        </div></div>
+        <div class="dice-circle"><div class="dice" id="d2" data-val="1">
+            <div class="dot d1"></div><div class="dot d2"></div><div class="dot d3"></div>
+            <div class="dot d4"></div><div class="dot d5"></div><div class="dot d6"></div>
+            <div class="dot d7"></div><div class="dot d8"></div><div class="dot d9"></div>
+        </div></div>
+    </div>
+
+    <div class="results-grid">
+        <div class="res-box" id="box-less">Moins de 7</div>
+        <div class="res-box" id="box-equal">Égal 7</div>
+        <div class="res-box" id="box-more">Plus de 7</div>
+    </div>
+
+    <button class="play-btn" id="playBtn" onclick="lancerAction()">
+        <div class="play-icon" id="playIcon"></div>
+        <span id="timerText" style="display:none"></span>
+    </button>
+
+    <div class="history">
+        <div id="hist-list"></div>
+    </div>
+</div>
+
+<script>
+    const playBtn = document.getElementById('playBtn');
+    const playIcon = document.getElementById('playIcon');
+    const timerText = document.getElementById('timerText');
+
+    function lancerAction() {
+        playBtn.disabled = true;
+        playIcon.style.display = 'none';
+        
+        // Animation rapide des dés
+        document.querySelectorAll('.res-box').forEach(b => b.classList.remove('active'));
+        let clics = 0;
+        const anim = setInterval(() => {
+            document.getElementById('d1').setAttribute('data-val', Math.floor(Math.random()*6)+1);
+            document.getElementById('d2').setAttribute('data-val', Math.floor(Math.random()*6)+1);
+            clics++;
+            if(clics > 15) {
+                clearInterval(anim);
+                resultatFinal();
+            }
+        }, 60);
+    }
+
+    function resultatFinal() {
+        const v1 = Math.floor(Math.random()*6)+1;
+        const v2 = Math.floor(Math.random()*6)+1;
+        const total = v1 + v2;
+
+        document.getElementById('d1').setAttribute('data-val', v1);
+        document.getElementById('d2').setAttribute('data-val', v2);
+
+        let label = "";
+        if(total < 7) {
+            document.getElementById('box-less').classList.add('active');
+            label = "Moins de 7";
+        } else if(total === 7) {
+            document.getElementById('box-equal').classList.add('active');
+            label = "Égal 7";
+        } else {
+            document.getElementById('box-more').classList.add('active');
+            label = "Plus de 7";
+        }
+
+        // Historique
+        const hist = document.getElementById('hist-list');
+        const item = document.createElement('div');
+        item.className = 'hist-item';
+        item.innerHTML = `<span>Dés: <b>${v1}+${v2}=${total}</b></span> <span>${label}</span>`;
+        hist.prepend(item);
+        if(hist.children.length > 5) hist.lastChild.remove();
+
+        // Lancer l'attente de 60 secondes
+        attendreUneMinute(60);
+    }
+
+    function attendreUneMinute(sec) {
+        timerText.style.display = 'block';
+        let restant = sec;
+        timerText.innerText = restant + "s";
+
+        const decompte = setInterval(() => {
+            restant--;
+            if (restant <= 0) {
+                clearInterval(decompte);
+                playBtn.disabled = false;
+                timerText.style.display = 'none';
+                playIcon.style.display = 'block';
+            } else {
+                timerText.innerText = restant + "s";
+            }
+        }, 1000);
+    }
+</script>
+
+</body>
+</html>
